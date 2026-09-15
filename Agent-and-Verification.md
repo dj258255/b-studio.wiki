@@ -16,6 +16,20 @@ b-studio에서 모델의 최종 문장은 완료 조건이 아닙니다. 다음 
 
 기본 정책은 기존 필드·엔드포인트 삭제나 타입 변경을 막는 것입니다. 의도적인 breaking change는 사용자 요청에 목적이 명시되어야 하고 CLI에서는 `--allow-breaking`도 필요합니다.
 
+## 실행기 정책: 프롬프트가 아니라 도구 호출을 통제
+
+AGENTS.md나 시스템 프롬프트는 모델에게 작업 방법을 알려 주지만, b-studio의 실행 정책은 모델이 잘못 판단해도 도구가 실제로 실행되지 않게 하는 마지막 경계입니다.
+
+```text
+모델 도구 호출 → 실행 정책 검사 → 감사 이벤트 기록 → 허용 또는 차단 → 샌드박스
+```
+
+기본적으로 `git push`, `git reset --hard`, `git clean`, `kubectl`, `helm`, `terraform apply/destroy`, Docker·Podman CLI와 `psql`, `mysql`, `redis-cli`, `mongosh`를 차단합니다. `sh -c` 같은 셸 래퍼 안에 위험 명령을 넣는 우회도 검사합니다. 프로젝트 테스트와 빌드는 계속 `run_in_service`로 실행할 수 있습니다.
+
+통합 실행자는 `RunAgentOptions.policy`로 허용 도구 목록과 추가 차단 명령을 지정할 수 있습니다. `requireApprovalFor`를 설정한 도구는 승인 콜백이나 별도 승인 토큰 없이는 실행되지 않습니다. 허용·차단 여부와 사유는 `policy` 이벤트로 남기며, 파일 내용과 토큰 값은 기록하지 않습니다.
+
+구현 상세와 예시는 저장소의 [실행 정책 문서](https://github.com/dj258255/b-studio/blob/main/docs/execution-policy.md)를 참고하세요.
+
 ## 체크포인트와 DB
 
 파일만 되돌리면 이미 적용된 마이그레이션 때문에 코드와 DB가 다른 시점이 될 수 있습니다. `databases`에 등록한 PostgreSQL은 검증을 통과할 때 덤프를 남기고 체크포인트를 되돌릴 때 함께 복원합니다.
